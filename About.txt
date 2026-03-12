@@ -1,0 +1,34 @@
+What This Application Does (Plain English)
+Think of this system like a smart call center for AI.
+
+The Big Picture
+You have a bunch of computers running AI models (like ChatGPT, but running locally on your own machines). The problem is: how do clients connect to all of them efficiently, securely, and without knowing which specific machine handles their request?
+This system solves that.
+
+The Three Main Pieces
+1. The Hub (The Receptionist)
+This is the front desk. When someone wants to ask an AI something, they talk to the Hub. The Hub doesn't actually run any AI — it just receives requests, checks that the person is allowed to use the system, and hands the work off to whoever is available.
+2. The Workers (The Employees in the Back)
+These are the actual computers running AI models. They sit in a back room, constantly asking the Hub: "Got any work for me?" When the Hub has a request that matches what a worker can handle, it hands it over. The worker processes it, then sends the answer back to the Hub, which forwards it to the customer.
+3. The Admin Panel (The Manager's Office)
+A website where administrators can see what's happening — which workers are active, who has access, error logs, and performance stats. They can also create accounts and manage access keys from here.
+
+How a Typical Request Works
+
+A user types a question into a chat window
+The request goes to the Hub, along with a secret key proving they're allowed to use the system
+The Hub puts the request in a queue (like a waiting line)
+An available Worker picks it up and runs it through a local AI model
+The answer comes back to the Hub, which sends it back to the user
+
+The user sees a response — they never know which machine actually handled it.
+
+Why Build It This Way?
+
+Security — All traffic is encrypted. Keys are stored safely. Passwords are never visible, even to the system itself.
+Flexibility — You can add more worker machines as demand grows, without changing anything on the client side.
+Control — Everything runs on your infrastructure. No data leaves your network to a third-party AI provider.
+Reliability — If one worker goes down, others keep working. The Hub detects failures and handles them gracefully.
+
+
+In short: it's a private, scalable AI infrastructure that lets many users share a farm of AI-powered computers, managed centrally and securely.

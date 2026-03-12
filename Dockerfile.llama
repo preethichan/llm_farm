@@ -1,0 +1,34 @@
+FROM nvidia/cuda:12.2.0-devel-ubuntu22.04
+
+ENV DEBIAN_FRONTEND=noninteractive
+
+RUN apt-get update && apt-get install -y \
+    build-essential \
+    cmake \
+    git \
+    libcurl4-openssl-dev \
+    ca-certificates \
+    && rm -rf /var/lib/apt/lists/*
+
+# Add stub only for linking
+RUN ln -s /usr/local/cuda/lib64/stubs/libcuda.so \
+          /usr/local/cuda/lib64/stubs/libcuda.so.1 && \
+    echo "/usr/local/cuda/lib64/stubs" >> /etc/ld.so.conf.d/cuda-stubs.conf && \
+    ldconfig
+
+RUN git clone https://github.com/ggml-org/llama.cpp /app/llama.cpp
+WORKDIR /app/llama.cpp
+
+RUN cmake -B build \
+    -DGGML_CUDA=ON \
+    -DCMAKE_CUDA_ARCHITECTURES="52" \
+    -DCMAKE_BUILD_TYPE=Release && \
+    cmake --build build --config Release -j$(nproc) --target llama-server
+
+# CRITICAL: remove stub config so runtime uses real driver from host
+RUN rm /etc/ld.so.conf.d/cuda-stubs.conf && \
+    rm /usr/local/cuda/lib64/stubs/libcuda.so.1 && \
+    ldconfig
+
+EXPOSE 8080
+ENTRYPOINT ["/app/llama.cpp/build/bin/llama-server"]

@@ -1,0 +1,434 @@
+# Distributed LLM Hub and Worker System
+
+Design and implement a **web-based distributed system** that allows a central **Hub server** to distribute LLM inference requests to a **farm of remote worker nodes** running local language models.
+
+The system should enable **clients to submit LLM requests through a centralized API**, while the hub schedules and dispatches work to available workers.
+
+All services must support **secure communication and encrypted data transport**.
+
+---
+
+# 1. System Overview
+
+The platform consists of four main components:
+
+1. **Hub Server** – central coordinator and API gateway
+2. **Worker Agents** – background services running LLM models
+3. **Admin Application** – web UI for managing the system
+4. **Client Example Application** – simple chat interface demonstrating usage
+
+All components should communicate via **HTTPS with encrypted transport**.
+
+---
+
+# 2. High-Level Architecture
+
+```
+Client Applications
+        |
+        v
+   +-----------+
+   |   HUB     |
+   |  Server   |
+   +-----------+
+     |       |
+     |       |
+Workers   Admin UI
+ (LLMs)
+```
+
+### Core Concepts
+
+* **Request Queue** – stores pending inference jobs
+* **Response Queue** – stores completed responses
+* **Workers** pull tasks using **long polling**
+* **Hub** validates clients, schedules work, and routes responses
+* **Clients** interact via an API compatible with common LLM APIs
+
+---
+
+# 3. Hub Server
+
+**Technology**
+
+* Node.js
+* TypeScript
+* Express or Fastify
+
+### Responsibilities
+
+* API gateway
+* Authentication and authorization
+* Request queue management
+* Worker scheduling
+* Response routing
+* Logging and metrics
+* Persistent storage (file-based)
+
+---
+
+# 4. Security Model
+
+### Transport Security
+
+* All APIs must run over **HTTPS**
+* TLS required for all connections
+
+### Credential Handling
+
+* API keys stored encrypted on disk
+* Encryption key derived from a **root key stored in an environment variable**
+
+```
+ROOT_KEY=<secret>
+```
+
+### Password Security
+
+* Account passwords are **never sent in plaintext**
+* Clients submit **pre-hashed passwords**
+* Server stores hashes only
+
+---
+
+# 5. Persistence
+
+The system must **not use a database**.
+
+Instead use **file-based storage**, such as:
+
+```
+/data
+   accounts.json
+   api_keys.json
+   workers.json
+   metrics.log
+   errors.log
+```
+
+Requirements:
+
+* Atomic writes
+* Safe concurrent access
+* Encryption for sensitive fields
+
+---
+
+# 6. Hub APIs
+
+The hub exposes **three categories of APIs**:
+
+1. **Client API**
+2. **Worker API**
+3. **Admin API**
+
+---
+
+# 7. Client API
+
+The Client API should be **similar to the OpenAI API**, enabling compatibility with existing tools.
+
+### Supported Operations
+
+Examples:
+
+* Chat completion
+* Text completion
+* Embeddings
+
+### Authentication
+
+Clients must provide:
+
+```
+Authorization: Bearer <API_KEY>
+```
+
+### Request Flow
+
+1. Client submits a request with:
+
+   * API key
+   * request ID (unique)
+   * model name
+   * parameters
+   * input prompt
+
+2. Hub validates API key.
+
+3. Hub places request in the **Request Queue**.
+
+4. If workers are waiting, the **scheduler assigns work**.
+
+5. The client request remains **open (blocking)** until:
+
+   * a worker returns a response, or
+   * timeout occurs.
+
+6. Hub returns response to the client.
+
+---
+
+# 8. Worker API
+
+Workers interact with the hub to:
+
+* register capabilities
+* request work
+* return results
+
+---
+
+## Worker Registration
+
+Workers must register capabilities such as:
+
+```
+{
+  worker_id
+  hostname
+  supported_models
+  gpu_info
+  max_concurrent_jobs
+}
+```
+
+---
+
+## Work Retrieval
+
+Workers **long poll** the hub:
+
+```
+GET /worker/poll
+```
+
+Worker includes:
+
+```
+supported_models
+worker_id
+```
+
+The hub returns a job if available.
+
+---
+
+## Job Execution
+
+When a job is received:
+
+1. Worker extracts request details
+2. Calls **local LLM runtime** (Ollama, llama.cpp, etc.)
+3. Waits for completion
+4. Sends response to hub
+
+---
+
+## Response Submission
+
+```
+POST /worker/response
+```
+
+Includes:
+
+```
+request_id
+worker_id
+output
+metrics
+```
+
+Hub places response into **Response Queue**.
+
+If the client connection is waiting, the hub immediately returns the result.
+
+---
+
+# 9. Work Scheduling Logic
+
+The hub scheduler should:
+
+* match **model requested** with **worker capabilities**
+* prefer **idle workers**
+* support **multiple workers polling simultaneously**
+
+Possible strategy:
+
+```
+FIFO queue
++
+capability matching
+```
+
+Optional enhancements:
+
+* worker load tracking
+* latency metrics
+* priority requests
+
+---
+
+# 10. Logging and Metrics
+
+Hub must track:
+
+### Metrics
+
+* requests per minute
+* worker utilization
+* queue depth
+* latency per request
+* model usage
+
+### Logs
+
+* errors
+* worker failures
+* authentication failures
+
+Logs stored in:
+
+```
+/logs
+   metrics.log
+   errors.log
+```
+
+---
+
+# 11. Role-Based Access Control (RBAC)
+
+Roles:
+
+* **client**
+* **worker**
+* **sysadmin**
+
+Permissions determine access to APIs and admin operations.
+
+---
+
+# 12. Worker Agent
+
+Technology:
+
+* Node.js
+* TypeScript
+
+Worker runs as a **background service**.
+
+---
+
+### Worker Responsibilities
+
+1. Register with hub
+2. Long poll for jobs
+3. Execute jobs using local LLM (ollama and llama.cpp supported for now; also support OpenAI for testing purposes)
+4. Send responses to hub
+5. Report health and metrics
+6. Uses config file for parameters (LLM type, supported models, etc)
+7. maintain logs of requests, response time, errors, etc. 
+
+---
+
+### Worker Execution Flow
+
+```
+loop:
+    poll hub for work
+    if job received:
+        run local LLM inference
+        send result to hub
+```
+
+---
+
+# 13. Admin Application
+
+Technology:
+
+* TypeScript
+* HTML
+* CSS
+* Vite
+
+The admin UI communicates with the **Admin API** on the hub.
+
+---
+
+### Features
+
+Account management:
+
+* create client accounts
+* create worker accounts
+* disable accounts
+
+Key management:
+
+* create API keys
+* revoke API keys
+
+Monitoring:
+
+* view metrics
+* view worker status
+* view error logs
+
+---
+
+# 14. Sample Client Application
+
+Create a **simple chat-style web application** demonstrating how to use the Client API.
+
+Technology:
+
+* HTML
+* CSS
+* TypeScript
+* vite
+
+Features:
+
+* chat UI similar to ChatGPT
+* send prompt to hub
+* display streamed or completed response
+
+---
+
+# 15. Additional Design Requirements
+
+### Scalability
+
+System should support:
+
+* many workers
+* many concurrent clients
+
+### Reliability
+
+* timeouts for worker jobs
+* retry logic for failed workers
+* stale job detection
+
+### Extensibility
+
+Architecture should allow future support for:
+
+* streaming responses
+* priority queues
+* distributed hubs
+* GPU scheduling
+
+---
+
+✅ The output should include:
+
+* Project directory structure
+* API endpoint definitions
+* Core TypeScript interfaces
+* Queue and scheduling logic
+* Security implementation details
+* Example worker integration with a local LLM runtime

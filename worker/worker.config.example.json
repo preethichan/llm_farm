@@ -1,0 +1,11 @@
+{
+  "hubUrl": "http://localhost:3443",
+  "hubApiKey": "",
+  "workerId": "worker-1",
+  "hostname": "my-server",
+  "supportedModels": ["qwen2.5"],
+  "maxConcurrentJobs": 2,
+  "llmBackend": "llama_cpp",
+  "llmBaseUrl": "http://localhost:8080",
+  "logsDir": "./logs"
+}
