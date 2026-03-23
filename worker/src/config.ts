@@ -23,6 +23,8 @@ export interface WorkerConfig {
   openaiApiKey?: string;
   /** Optional: path to log directory. */
   logsDir: string;
+  /** Optional: map client-facing model names to LLM server model names (e.g. qwen2.5 -> full .gguf name). */
+  modelAliases?: Record<string, string>;
 }
 
 const env = process.env;
@@ -62,6 +64,15 @@ export function loadConfig(): WorkerConfig {
   const llmBaseUrl = get("LLM_BASE_URL", "http://localhost:8080").replace(/\/$/, "");
   const openaiApiKey = env.OPENAI_API_KEY ?? (file?.openaiApiKey as string | undefined);
   const logsDir = get("LOGS_DIR", "./logs");
+  let modelAliases: Record<string, string> | undefined;
+  const aliasesStr = env.MODEL_ALIASES ?? (file?.modelAliases != null ? JSON.stringify(file.modelAliases) : "");
+  if (aliasesStr) {
+    try {
+      modelAliases = JSON.parse(aliasesStr) as Record<string, string>;
+    } catch {
+      // ignore invalid JSON
+    }
+  }
 
   if (!hubApiKey) {
     throw new Error("HUB_API_KEY (or hubApiKey in config file) is required");
@@ -78,5 +89,6 @@ export function loadConfig(): WorkerConfig {
     llmBaseUrl,
     openaiApiKey,
     logsDir,
+    modelAliases,
   };
 }

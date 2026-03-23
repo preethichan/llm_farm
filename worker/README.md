@@ -41,6 +41,7 @@ Optional:
 | MAX_CONCURRENT_JOBS | 2                 | Max jobs at once                     |
 | LLM_BACKEND      | llama_cpp            | `llama_cpp` \| `ollama` \| `openai`  |
 | LLM_BASE_URL     | http://localhost:8080 | LLM server base (no trailing slash, no #/chat path) |
+| MODEL_ALIASES    | -                    | JSON map: client name → server name (e.g. `{"qwen2.5":"qwen2.5-7b-instruct-q4_k_m-00001-of-00002.gguf"}`) so you can use short names in API requests |
 | OPENAI_API_KEY   | -                    | For `openai` backend                 |
 | LOGS_DIR         | ./logs               | Request/response and error logs      |
 

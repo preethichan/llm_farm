@@ -63,7 +63,12 @@ export function requireRole(role: Role) {
     }
     if (auth.account.role !== role) {
       await reply.status(403).send({
-        error: { message: "Forbidden", type: "forbidden" },
+        error: {
+          message: "Forbidden",
+          type: "forbidden",
+          requiredRole: role,
+          actualRole: auth.account.role,
+        },
       });
       return false;
     }

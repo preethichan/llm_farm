@@ -4,6 +4,7 @@
 import Fastify from "fastify";
 import fs from "node:fs";
 import type { FastifyInstance } from "fastify";
+import fastifyCors from "@fastify/cors";
 import { config } from "./config.js";
 import { setLogsDir } from "./logger.js";
 import { registerClientRoutes } from "./routes/client.js";
@@ -23,6 +24,13 @@ export async function buildApp(): Promise<FastifyInstance> {
     };
   }
   const app = Fastify(opts);
+
+  // Allow browser apps (e.g. Vite dev server) to call the hub.
+  await app.register(fastifyCors, {
+    origin: true, // reflect Origin header
+    methods: ["GET", "POST", "PATCH", "DELETE", "OPTIONS"],
+    allowedHeaders: ["Content-Type", "Authorization"],
+  });
 
   await registerClientRoutes(app);
   await registerWorkerRoutes(app);

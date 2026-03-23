@@ -24,6 +24,10 @@ async function requireAdmin(request: FastifyRequest, reply: FastifyReply): Promi
 
 export async function registerAdminRoutes(app: FastifyInstance): Promise<void> {
   app.addHook("preHandler", async (request: FastifyRequest, reply: FastifyReply) => {
+    // Only enforce sysadmin auth for /admin/* paths; worker/client routes have their own auth.
+    const path = request.url?.split("?")[0] ?? "";
+    if (!path.startsWith("/admin")) return;
+
     const ok = await requireAdmin(request, reply);
     if (!ok) return;
   });

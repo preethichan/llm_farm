@@ -19,6 +19,9 @@ export function createBackend(config: WorkerConfig): (job: InferenceJob) => Prom
             baseUrl: config.llmBaseUrl || undefined,
             apiKey: config.openaiApiKey ?? "",
           })
-        : createLlamaCppBackend({ baseUrl: config.llmBaseUrl });
+        : createLlamaCppBackend({
+            baseUrl: config.llmBaseUrl,
+            modelAliases: config.modelAliases,
+          });
   return (job: InferenceJob) => backend.run(job);
 }

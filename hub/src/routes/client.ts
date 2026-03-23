@@ -25,6 +25,10 @@ function clientError(reply: FastifyReply, status: number, message: string, type:
 
 export async function registerClientRoutes(app: FastifyInstance): Promise<void> {
   app.addHook("preHandler", async (request: FastifyRequest, reply: FastifyReply) => {
+    // Only run client auth for /v1/* routes; /admin and /worker have their own auth
+    const path = request.url?.split("?")[0] ?? "";
+    if (!path.startsWith("/v1")) return;
+
     const key = await requireApiKey(request, reply);
     if (!key) return;
     const ok = await requireClient(request, reply);

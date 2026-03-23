@@ -7,22 +7,33 @@ import type { RunResult } from "./types.js";
 
 export interface LlamaCppConfig {
   baseUrl: string; // e.g. http://localhost:8080
+  /** Map client model names to server model names (e.g. qwen2.5 -> full .gguf name). */
+  modelAliases?: Record<string, string>;
+}
+
+function resolveModelName(jobModel: string, aliases?: Record<string, string>): string {
+  return (aliases && aliases[jobModel]) || jobModel;
 }
 
 export function createLlamaCppBackend(config: LlamaCppConfig): {
   run(job: InferenceJob): Promise<RunResult>;
 } {
   const base = config.baseUrl.replace(/\/$/, "");
+  const aliases = config.modelAliases;
 
   return {
     async run(job: InferenceJob): Promise<RunResult> {
       const start = Date.now();
+      const resolvedJob = {
+        ...job,
+        model: resolveModelName(job.model, aliases),
+      };
 
       if (job.messages && job.messages.length > 0) {
-        return runChat(base, job, start);
+        return runChat(base, resolvedJob, start);
       }
       if (job.prompt !== undefined) {
-        return runCompletion(base, job, start);
+        return runCompletion(base, resolvedJob, start);
       }
       if (job.input !== undefined) {
         return {
@@ -35,7 +46,11 @@ export function createLlamaCppBackend(config: LlamaCppConfig): {
   };
 }
 
-async function runChat(baseUrl: string, job: InferenceJob, start: number): Promise<RunResult> {
+async function runChat(
+  baseUrl: string,
+  job: InferenceJob & { model: string },
+  start: number
+): Promise<RunResult> {
   const url = `${baseUrl}/v1/chat/completions`;
   const body = {
     model: job.model,

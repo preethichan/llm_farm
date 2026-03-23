@@ -1,7 +1,15 @@
 /**
  * Hub configuration from environment.
  */
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+
 const env = process.env;
+
+/** Hub package root (parent of dist/ or src/). */
+const hubRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+const defaultDataDir = path.join(hubRoot, "data");
+const defaultLogsDir = path.join(hubRoot, "logs");
 
 export const config = {
   nodeEnv: env.NODE_ENV ?? "development",
@@ -15,9 +23,9 @@ export const config = {
   /** Root key for encrypting sensitive data (e.g. API key hashes). */
   rootKey: env.ROOT_KEY ?? "",
   /** Directory for persistent JSON files (accounts, keys, workers). */
-  dataDir: env.DATA_DIR ?? "./data",
+  dataDir: env.DATA_DIR ?? defaultDataDir,
   /** Directory for log files (metrics.log, errors.log). */
-  logsDir: env.LOGS_DIR ?? "./logs",
+  logsDir: env.LOGS_DIR ?? defaultLogsDir,
   /** Client request timeout (ms) waiting for worker response. */
   clientRequestTimeoutMs: parseInt(env.CLIENT_REQUEST_TIMEOUT_MS ?? "120000", 10),
   /** Worker long-poll timeout (seconds). */
