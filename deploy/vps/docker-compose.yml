@@ -1,0 +1,36 @@
+services:
+  hub:
+    image: ${DOCKERHUB_USER}/llm-farm-hub:${IMAGE_TAG}
+    container_name: hub
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      NODE_ENV: production
+      USE_HTTPS: "0"
+      PORT: "3443"
+      DATA_DIR: /app/hub/data
+      LOGS_DIR: /app/hub/logs
+      ROOT_KEY: ${ROOT_KEY}
+      ADMIN_USERNAME: ${ADMIN_USERNAME}
+      ADMIN_PASSWORD_HASH: ${ADMIN_PASSWORD_HASH}
+    volumes:
+      - /opt/enchantiv/hub-data:/app/hub/data
+      - /opt/enchantiv/logs:/app/hub/logs
+    ports:
+      - "127.0.0.1:3443:3443"
+    networks:
+      - enchantiv_net
+
+  client-ui:
+    image: ${DOCKERHUB_USER}/llm-farm-client-ui:${IMAGE_TAG}
+    container_name: client-ui
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8081:80"
+    networks:
+      - enchantiv_net
+
+networks:
+  enchantiv_net:
+    name: enchantiv_net

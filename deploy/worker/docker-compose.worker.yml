@@ -1,0 +1,9 @@
+services:
+  worker:
+    image: ${DOCKERHUB_USER}/llm-farm-worker:${IMAGE_TAG}
+    container_name: llm-farm-worker
+    restart: unless-stopped
+    env_file:
+      - worker.env
+    volumes:
+      - ./logs:/app/worker/logs
